@@ -1309,7 +1309,7 @@ class BuildOptionTests(unittest.TestCase):
         )
         by_key = {definition["key"]: definition for definition in definitions}
 
-        self.assertEqual(by_key["display_model"]["default"], "LCD_ST7789_240X240_7PIN")
+        self.assertEqual(by_key["display_model"]["default"], "LCD_ST7735_128X160")
         self.assertNotIn(
             "LCD_CUSTOM",
             {choice["value"] for choice in by_key["display_model"]["choices"]},
