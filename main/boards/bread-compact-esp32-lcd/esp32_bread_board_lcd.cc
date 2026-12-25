@@ -13,6 +13,8 @@
 #include <esp_lcd_panel_io.h>
 #include <esp_lcd_panel_ops.h>
 #include <driver/spi_common.h>
+#include <driver/gpio.h>
+#include "mcp_server.h"
 
 #if defined(LCD_TYPE_ILI9341_SERIAL)
 #include "esp_lcd_ili9341.h"
@@ -160,6 +162,65 @@ private:
         });
 
     }
+    void InitializeTools() {
+        auto& mcp_server = McpServer::GetInstance();
+
+        // Setup GPIO pins for 3 lights (13, 12, 19) and 1 motor (16)
+        gpio_config_t io_conf = {};
+        io_conf.intr_type = GPIO_INTR_DISABLE;
+        io_conf.mode = GPIO_MODE_OUTPUT;
+        io_conf.pin_bit_mask = (1ULL << GPIO_NUM_13) | (1ULL << GPIO_NUM_12) | 
+                               (1ULL << GPIO_NUM_19) | (1ULL << GPIO_NUM_16);
+        io_conf.pull_down_en = GPIO_PULLDOWN_DISABLE;
+        io_conf.pull_up_en = GPIO_PULLUP_DISABLE;
+        gpio_config(&io_conf);
+
+        // Start with all lights and motor OFF
+        gpio_set_level(GPIO_NUM_13, 0);
+        gpio_set_level(GPIO_NUM_12, 0);
+        gpio_set_level(GPIO_NUM_19, 0);
+        gpio_set_level(GPIO_NUM_16, 0);
+
+        // Light 1 (GPIO 13 / D13)
+        mcp_server.AddTool("self.light1.turn_on", "Turn on light 1", PropertyList(), [](const PropertyList&) -> ReturnValue {
+            gpio_set_level(GPIO_NUM_13, 1);
+            return true;
+        });
+        mcp_server.AddTool("self.light1.turn_off", "Turn off light 1", PropertyList(), [](const PropertyList&) -> ReturnValue {
+            gpio_set_level(GPIO_NUM_13, 0);
+            return true;
+        });
+
+        // Light 2 (GPIO 12 / D12)
+        mcp_server.AddTool("self.light2.turn_on", "Turn on light 2", PropertyList(), [](const PropertyList&) -> ReturnValue {
+            gpio_set_level(GPIO_NUM_12, 1);
+            return true;
+        });
+        mcp_server.AddTool("self.light2.turn_off", "Turn off light 2", PropertyList(), [](const PropertyList&) -> ReturnValue {
+            gpio_set_level(GPIO_NUM_12, 0);
+            return true;
+        });
+
+        // Light 3 (GPIO 19 / D19)
+        mcp_server.AddTool("self.light3.turn_on", "Turn on light 3", PropertyList(), [](const PropertyList&) -> ReturnValue {
+            gpio_set_level(GPIO_NUM_19, 1);
+            return true;
+        });
+        mcp_server.AddTool("self.light3.turn_off", "Turn off light 3", PropertyList(), [](const PropertyList&) -> ReturnValue {
+            gpio_set_level(GPIO_NUM_19, 0);
+            return true;
+        });
+
+        // 5V Motor (GPIO 16 / D16)
+        mcp_server.AddTool("self.motor.turn_on", "Turn on the motor", PropertyList(), [](const PropertyList&) -> ReturnValue {
+            gpio_set_level(GPIO_NUM_16, 1);
+            return true;
+        });
+        mcp_server.AddTool("self.motor.turn_off", "Turn off the motor", PropertyList(), [](const PropertyList&) -> ReturnValue {
+            gpio_set_level(GPIO_NUM_16, 0);
+            return true;
+        });
+    }
 
 public:
     CompactWifiBoardLCD() : WifiBoard(),
@@ -167,6 +228,7 @@ public:
         InitializeSpi();
         InitializeLcdDisplay();
         InitializeButtons();
+        InitializeTools();
         if (DISPLAY_BACKLIGHT_PIN != GPIO_NUM_NC) {
             GetBacklight()->RestoreBrightness();
         }
